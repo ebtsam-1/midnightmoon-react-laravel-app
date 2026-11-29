@@ -27,7 +27,7 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request)
     {
         $data = $request->validated();
-        return $data;
+
         $product = Product::create($data);
         return response()->json([
             'message' => 'Creation process is done successfully!',

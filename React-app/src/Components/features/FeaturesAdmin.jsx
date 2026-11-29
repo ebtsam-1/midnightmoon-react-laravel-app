@@ -133,7 +133,7 @@ function FeaturesAdmin() {
                                         </td>
                                         <td className="fa-cell-title">{ele.title || "Untitled"}</td>
                                         <td>
-                                            <div className="fa-cell-desc">{ele.description || "No description"}</div>
+                                            <div className="fa-cell-desc">{ele.desc || "No description"}</div>
                                         </td>
                                         <td className="fa-col-actions">
                                             <div className="fa-actions">

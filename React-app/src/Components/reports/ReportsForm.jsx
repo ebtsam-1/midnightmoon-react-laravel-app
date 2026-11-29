@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import AxiosClient from "../../AxiosClient";
 
 // Edit these to match your backend's report types
@@ -7,28 +8,28 @@ const REPORT_TYPES = [
     { value: "sheet", label: "Sheet" },
 ];
 
-const EMPTY_FORM = { title: "", description: "", type: "", project_id: "" };
+const EMPTY_FORM = { title: "", type: "", project_id: "" };
 
 function Illustration() {
     return (
         <svg viewBox="0 0 320 300" className="crm-art" aria-hidden="true">
             <path
                 d="M52 150c-10-52 28-98 86-108 62-11 128 12 142 70 13 52-22 104-84 118-62 14-134-26-144-80z"
-                fill="#d6e9fb"
+                fill="var(--crm-c1)"
             />
-            <circle cx="268" cy="62" r="14" fill="#bcdcf8" />
-            <circle cx="42" cy="236" r="9" fill="#bcdcf8" />
-            <rect x="92" y="62" width="150" height="190" rx="14" fill="#a9d1f5" transform="rotate(-6 167 157)" />
+            <circle cx="268" cy="62" r="14" fill="var(--crm-c2)" />
+            <circle cx="42" cy="236" r="9" fill="var(--crm-c2)" />
+            <rect x="92" y="62" width="150" height="190" rx="14" fill="var(--crm-c3)" transform="rotate(-6 167 157)" />
             <rect x="104" y="52" width="150" height="190" rx="14" fill="#fff" />
-            <rect x="122" y="72" width="64" height="10" rx="5" fill="#4a9ee8" />
-            <rect x="122" y="92" width="100" height="6" rx="3" fill="#d6e9fb" />
-            <rect x="122" y="106" width="82" height="6" rx="3" fill="#d6e9fb" />
-            <rect x="126" y="178" width="22" height="42" rx="5" fill="#a9d1f5" />
-            <rect x="156" y="152" width="22" height="68" rx="5" fill="#4a9ee8" />
-            <rect x="186" y="132" width="22" height="88" rx="5" fill="#1f6fc2" />
-            <path d="M124 150l32-22 30 12 36-30" stroke="#1f6fc2" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="222" cy="110" r="5" fill="#fff" stroke="#1f6fc2" strokeWidth="3" />
-            <circle cx="248" cy="226" r="26" fill="#1f6fc2" />
+            <rect x="122" y="72" width="64" height="10" rx="5" fill="var(--crm-c4)" />
+            <rect x="122" y="92" width="100" height="6" rx="3" fill="var(--crm-c1)" />
+            <rect x="122" y="106" width="82" height="6" rx="3" fill="var(--crm-c1)" />
+            <rect x="126" y="178" width="22" height="42" rx="5" fill="var(--crm-c3)" />
+            <rect x="156" y="152" width="22" height="68" rx="5" fill="var(--crm-c4)" />
+            <rect x="186" y="132" width="22" height="88" rx="5" fill="var(--crm-c5)" />
+            <path d="M124 150l32-22 30 12 36-30" stroke="var(--crm-c5)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="222" cy="110" r="5" fill="#fff" stroke="var(--crm-c5)" strokeWidth="3" />
+            <circle cx="248" cy="226" r="26" fill="var(--crm-c5)" />
             <path d="M248 214v24M236 226h24" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
         </svg>
     );
@@ -46,10 +47,12 @@ export default function ReportsForm({ isOpen, setIsOpen, onClose, onCreated }) {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
     const titleRef = useRef(null);
+    const fileRef = useRef(null);
 
     const handleClose = () => {
         setForm(EMPTY_FORM);
         setError("");
+        if (fileRef.current) fileRef.current.value = "";
         if (onClose) onClose();
         else if (setIsOpen) setIsOpen(false);
     };
@@ -88,12 +91,23 @@ export default function ReportsForm({ isOpen, setIsOpen, onClose, onCreated }) {
 
     const handleSubmit = (e) => {
         e.preventDefault();
+
+        const file = fileRef.current?.files?.[0];
+        if (!file) {
+            setError("Please choose a file.");
+            return;
+        }
+
+        // Files can't go in JSON, so send multipart form data
+        const body = new FormData();
+        body.append("title", form.title);
+        body.append("type", form.type);
+        body.append("project_id", form.project_id);
+        body.append("file", file); // must match $request->file('file') in Laravel
+
         setSubmitting(true);
         setError("");
-        AxiosClient.post("/reports", {
-            ...form,
-            project_id: Number(form.project_id),
-        })
+        AxiosClient.post("/reports", body)
             .then(({ data }) => {
                 onCreated?.(data);
                 handleClose();
@@ -109,7 +123,7 @@ export default function ReportsForm({ isOpen, setIsOpen, onClose, onCreated }) {
             .finally(() => setSubmitting(false));
     };
 
-    return (
+    return createPortal(
         <div className="crm-overlay" onClick={handleClose}>
             <div
                 className="crm-modal"
@@ -145,14 +159,8 @@ export default function ReportsForm({ isOpen, setIsOpen, onClose, onCreated }) {
                     </label>
 
                     <label className="crm-field">
-                        <span>Description</span>
-                        <textarea
-                            name="description"
-                            value={form.description}
-                            onChange={handleChange}
-                            placeholder="What does this report cover?"
-                            rows={3}
-                        />
+                        <span>Report file</span>
+                        <input required ref={fileRef} name="file" type="file" />
                     </label>
 
                     <div className="crm-row">
@@ -197,6 +205,7 @@ export default function ReportsForm({ isOpen, setIsOpen, onClose, onCreated }) {
                     </div>
                 </form>
             </div>
-        </div>
+        </div>,
+        document.body,
     );
 }

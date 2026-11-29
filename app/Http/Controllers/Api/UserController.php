@@ -14,10 +14,9 @@ class UserController extends Controller
     public function index()
     {
         $data = User::paginate(10);
-        return response()->json(['records' => UserResource::collection($data)->resource]);
-
+        return response()->json(['records' => UserResource::collection($data)]);
     }
-
+    
     public function store(RegisterUserRequest $request)
     {
         $data = $request->validated();

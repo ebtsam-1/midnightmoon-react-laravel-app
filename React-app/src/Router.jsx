@@ -10,11 +10,10 @@ import AdminLayout from "./Views/AdminLayout";
 import FeaturesAdmin from "./Components/features/FeaturesAdmin";
 import FeaturesForm from "./Components/features/FeaturesForm";
 import ActivitiesIndex from "./Components/Activities/ActivitiesIndex";
+import ActivitiesAdmin from "./Components/Activities/ActivitiesAdmin";
 import ProductsIndex from "./Components/products/ProductsIndex";
 import UserProductsIndex from "./Components/products/UserProductsIndex";
-import ActivitiesForm from "./Components/Activities/ActivitiesForm";
 import ProductsForm from "./Components/products/ProductsForm";
-import ReportsForm from "./Components/reports/ReportsForm";
 import ReportsIndex from "./Components/reports/ReportsIndex";
 import ProjectsIndex from "./Components/projects/ProjectsIndex";
 import ProjectsForm from "./Components/projects/ProjectsForm";
@@ -128,11 +127,7 @@ const Router = createBrowserRouter([
                     },
                     {
                         path: "activities",
-                        element: <ActivitiesIndex />,
-                    },
-                    {
-                        path: "activities/create",
-                        element: <ActivitiesForm />,
+                        element: <ActivitiesAdmin />,
                     },
                     {
                         path: "products",
@@ -145,10 +140,6 @@ const Router = createBrowserRouter([
                     {
                         path: "reports",
                         element: <ReportsAdmin />,
-                    },
-                    {
-                        path: "reports/create",
-                        element: <ReportsForm />,
                     },
                     {
                         path: "projects",

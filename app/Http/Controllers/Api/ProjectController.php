@@ -16,10 +16,9 @@ class ProjectController extends Controller
     {
         $user= Auth::user();
 
-        if($user->role == 'admin'){
-            return response()->json(['records' => ProjectResource::collection(Project::paginate(10))]);
+        if($user->getRoleNames()[0] == 'admin'){
+            return response()->json(['records' => ProjectResource::collection(Project::orderByDesc('id')->paginate(4))]);
         }
-        $data = Project::paginate(10);
 
         $projects = Project::withCount(['users as is_assigned' => function($query) use($user){
             $query->where('users.id' ,$user->id);
@@ -37,6 +36,7 @@ class ProjectController extends Controller
     {
         $data = $request->validated();
         $project = Project::create($data);
+        $project['image'] = $request->file('image')->store('projects', 'public');
         return response()->json([
             'message' => 'Creation process is done successfully!',
             'record' => $project,
@@ -69,13 +69,3 @@ class ProjectController extends Controller
 
     }
 }
-
-/*
-"SQLSTATE[42S22]: Column not found: 1054 Unknown column 
-'projects.id' in 'where clause' (Connection: mysql, Host: 127.0.0.1, Port: 3306,
- Database: react_laravel_first_app, SQL: 
- select count(*) from `users` inner join `project_user` 
- on `users`.`id` = `project_user`.`user_id` 
- where `projects`.`id` = `project_user`.`project_id` and `users`.`id` = 2)"
-
-*/

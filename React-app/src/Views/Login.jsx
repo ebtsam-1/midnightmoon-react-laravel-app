@@ -117,7 +117,6 @@ function Login() {
             setLoading(false);
             const status = error.response?.status;
             if(status == 401 || status == 403){
-                toast.error(error.response.data.message);
                 setToken(null);
             }
             if(status == 422){

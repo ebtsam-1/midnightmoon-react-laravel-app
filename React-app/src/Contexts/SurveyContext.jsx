@@ -15,7 +15,7 @@ export const SurveyProvider = ({children})=> {
             console.log('survey context', data);
         }).catch((err)=>console.log(err))
         .finally();
-    }, surveys)
+    }, surveys);
 
 
     return (

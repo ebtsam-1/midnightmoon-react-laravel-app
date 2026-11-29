@@ -19,8 +19,9 @@ class ReportResource extends JsonResource
             'title' => $this->title,
             'type' => $this->type,
             'status' => $this->status,
-            'project' => $this->project->title,
-            'updated_at' => $this->updated_at->format('d-m-Y'),
+            'project' => $this->project?->title,
+            'owner' => $this->user,
+            'created_at' => $this->created_at->format('d-m-Y'),
         ];
     }
 }

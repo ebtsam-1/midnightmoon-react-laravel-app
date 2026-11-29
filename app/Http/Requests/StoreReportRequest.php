@@ -12,7 +12,7 @@ class StoreReportRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,10 @@ class StoreReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => ['required', 'string'],
+            'project_id' => ['required', 'exists:projects,id'],
+            'file' => ['required', 'file', 'mimes:xls,xlsx,ppt,docx'],
+            'type' => ['string'],
         ];
     }
 }

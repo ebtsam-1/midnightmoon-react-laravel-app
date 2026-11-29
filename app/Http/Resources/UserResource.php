@@ -18,7 +18,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'avatar' => $this->avatar,
-            'role' => $this->getRoleNames()[0],
+            'role' => $this->getRoleNames()->first(),
             'created_at' => $this->created_at->format('d-m-Y'),
         ];
     }
