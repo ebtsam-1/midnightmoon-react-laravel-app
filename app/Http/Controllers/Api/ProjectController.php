@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateProjectRequest;
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 
 class ProjectController extends Controller
@@ -35,8 +36,8 @@ class ProjectController extends Controller
     public function store(StoreProjectRequest $request)
     {
         $data = $request->validated();
-        $project = Project::create($data);
-        $project['image'] = $request->file('image')->store('projects', 'public');
+        $project = Project::create(Arr::except($data,['image']));
+        $project->addImage($request->file('image'), 'projects', primary: true);
         return response()->json([
             'message' => 'Creation process is done successfully!',
             'record' => $project,

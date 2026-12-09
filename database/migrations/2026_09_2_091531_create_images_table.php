@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('path');
             $table->string('disk')->default('public');
             $table->string('alt_text')->nullable();
-            $table->unsignedInteger('order')->default(0);
+            $table->unsignedInteger('sort_order')->default(0);
             $table->boolean('is_primary')->default(false);
             $table->timestamps();
         });

@@ -28,8 +28,8 @@ class StoreProductRequest extends FormRequest
             'price' => ['required'],
             'specifications' => ['required', 'array', 'min:1'],
             'primary_image' => ['required', 'image', 'mimes:jpeg,png,jpg'],
-            'images' => ['array', 'min:1'],
-            'images.*' => ['required','image', 'mimes:jpeg,png,jpg'],
+            'images'   => ['required', 'array', 'max:10'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'category_id' => ['required', 'exists:categories,id'],
         ];
     }

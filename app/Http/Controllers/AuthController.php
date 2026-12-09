@@ -39,13 +39,12 @@ class AuthController extends Controller
             return response()->json(['message' => "invalid credentials"], 401);
         }
 
-        $user = User::where('email', $data['email'])->first();
+        $user = Auth::user()->load('roles');
         $token = $user->createToken('main')->plainTextToken;
 
         return response()->json([
             'token' => $token,
             'user' => UserResource::make($user),
-            'role' => $user->getRoleNames()[0],
             'message' => 'Logged in successfully'
         ]);
     }

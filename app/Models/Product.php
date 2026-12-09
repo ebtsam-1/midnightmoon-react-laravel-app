@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Product extends Model
 {
+    use HasImages; 
     protected $guarded = [];
 
     protected $casts = [
@@ -15,7 +16,7 @@ class Product extends Model
 
     public function images(): MorphMany
     {
-        return $this->morphMany(Image::class, 'imageable')->orderBy('order');
+        return $this->morphMany(Image::class, 'imageable')->orderBy('sort_order');
     }
 
     public function primaryImage(): MorphMany

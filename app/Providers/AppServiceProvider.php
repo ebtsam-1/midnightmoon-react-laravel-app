@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Feature;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\Product;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,5 +31,14 @@ class AppServiceProvider extends ServiceProvider
             ? Response::deny('You are assigned to that project')
             : Response::allow();
         });
+
+        Relation::enforceMorphMap([
+        'product' => Product::class,
+        'user'    => User::class,
+        'feature' => Feature::class,
+        'project' => Project::class,
+    ]);
     }
+
+
 }

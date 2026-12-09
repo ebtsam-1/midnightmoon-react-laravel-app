@@ -7,6 +7,7 @@ use App\Http\Requests\StoreFeatureRequest;
 use App\Http\Requests\UpdateFeatureRequest;
 use App\Models\Feature;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class FeatureController extends Controller
 {
@@ -19,8 +20,8 @@ class FeatureController extends Controller
     public function store(StoreFeatureRequest $request)
     {
         $data = $request->validated();
-        $data['img'] = $request->file('img')->store('features', 'public');
-        $feature = Feature::create($data);
+        $feature = Feature::create(Arr::except($data, ['img']));
+        $feature->addImage($request->file('img'), 'features', primary: true);
         return response()->json([
             'message' => 'Creation process is done successfully!',
             'record' => $feature,

@@ -13,37 +13,59 @@ class FeatureSeeder extends Seeder
      */
     public function run(): void
     {
-        Feature::updateOrCreate(
+        $featOne = Feature::updateOrCreate(
             ['id' => 1],
             [
                 'title' => 'Feat one',
                 'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
-                'img' => 'features/3.jpg'
             ]
         );
-        Feature::updateOrCreate(
+
+        $featOne->images()->create([
+            'path' => "features/3.jpg",
+            'disk' => 'external',
+            'order' => 1,
+            'is_primary' => 1,
+        ]);
+
+        $featTwo = Feature::updateOrCreate(
             ['id' => 2],
             [
                 'title' => 'Feat two',
                 'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
-                'img' => 'features/4.jpg'
             ]
         );
-        Feature::updateOrCreate(
+        $featTwo->images()->create([
+            'path' => "features/4.jpg",
+            'disk' => 'external',
+            'order' => 1,
+            'is_primary' => 1,
+        ]);
+        $featThree = Feature::updateOrCreate(
             ['id' => 3],
             [
                 'title' => 'Feat 3',
                 'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
-                'img' => 'features/2.jpg'
             ]
         );
-        Feature::updateOrCreate(
+        $featThree->images()->create([
+            'path' => "features/2.jpg",
+            'disk' => 'external',
+            'order' => 1,
+            'is_primary' => 1,
+        ]);
+        $featFour = Feature::updateOrCreate(
             ['id' => 4],
             [
                 'title' => 'Feat Four',
                 'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
-                'img' => 'features/5.jpg'
             ]
         );
+        $featFour->images()->create([
+            'path' => "features/5.jpg",
+            'disk' => 'external',
+            'order' => 1,
+            'is_primary' => 1,
+        ]);
     }
 }

@@ -9,12 +9,13 @@ use App\Http\Resources\ProductResource;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
     public function index()
     {
-        $data = Product::with(['category', 'primaryImage'])->paginate(10);
+        $data = Product::with(['category', 'images'])->paginate(10);
         return response()->json(['records' => ProductResource::collection($data)->resource]);
 
     }
@@ -29,6 +30,12 @@ class ProductController extends Controller
         $data = $request->validated();
 
         $product = Product::create($data);
+        DB::transaction(function () use ($request, $product) {
+            foreach ($request->file('images') as $i => $file) {
+                $product->addImage($file, 'gallery')->update(['sort_order' => $i]);
+            }
+        });
+        
         return response()->json([
             'message' => 'Creation process is done successfully!',
             'record' => $product,
