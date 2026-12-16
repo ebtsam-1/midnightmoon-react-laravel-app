@@ -15,7 +15,6 @@ export default function ProjectsForm() {
     const { id } = useParams();
     const isEdit = Boolean(id);
     const navigate = useNavigate();
-
     const [form, setForm] = useState({ title: "", description: "" });
     const [file, setFile] = useState(null);
     const [preview, setPreview] = useState(null); // existing image url or a local preview
@@ -29,6 +28,7 @@ export default function ProjectsForm() {
         if (!isEdit) return;
         AxiosClient.get(`/projects/${id}`)
             .then(({ data }) => {
+                
                 // handles { record }, { project }, { data }, { records } or the object itself
                 const p = data.record ?? data.project ?? data.data ?? data.records ?? data;
                 setForm({ title: p.title ?? "", description: p.description ?? "" });
@@ -74,7 +74,9 @@ export default function ProjectsForm() {
         if (isEdit) formData.append("_method", "PUT"); // Laravel can't read files on a real PUT
 
         AxiosClient.post(isEdit ? `/projects/${id}` : "/projects", formData)
-            .then(() => navigate("/admin-panel/projects"))
+            .then((res) => {
+                setTimeout(() => navigate("/admin-panel/projects"), 1000);
+            })
             .catch((err) => {
                 if (err.response?.status === 422) {
                     setErrors(err.response.data.errors);

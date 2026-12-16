@@ -18,13 +18,13 @@ class ProjectController extends Controller
         $user= Auth::user();
 
         if($user->getRoleNames()[0] == 'admin'){
-            return response()->json(['records' => ProjectResource::collection(Project::orderByDesc('id')->paginate(4))]);
+            return response()->json(['records' => ProjectResource::collection(Project::with('image')->orderByDesc('id')->paginate(4))->resource]);
         }
 
         $projects = Project::withCount(['users as is_assigned' => function($query) use($user){
             $query->where('users.id' ,$user->id);
         }])->paginate(10);
- 
+
         $projects->getCollection()->transform(function($project){
             $project->is_assigned = (bool) $project->is_assigned;
             return $project;
@@ -33,11 +33,15 @@ class ProjectController extends Controller
         return response()->json(['records' => $projects]);
     }
 
+    public function show(Project $project)
+    {
+        return response()->json(['record' => new ProjectResource($project)]);
+    }
     public function store(StoreProjectRequest $request)
     {
         $data = $request->validated();
         $project = Project::create(Arr::except($data,['image']));
-        $project->addImage($request->file('image'), 'projects', primary: true);
+        $project->setImage($request->file('image'), 'projects');
         return response()->json([
             'message' => 'Creation process is done successfully!',
             'record' => $project,
@@ -47,7 +51,11 @@ class ProjectController extends Controller
     public function update(UpdateProjectRequest $request, Project $project)
     {
         $data = $request->validated();
-        $project->update($data);
+        $project->update(Arr::except($data,['image']));
+        
+        if(isset($data['image'])) {
+            $project->setImage($request->file('image'), 'projects');
+        }
         return response()->json([
             'message' => 'Updating process is done successfully!',
             'record' => $project
@@ -70,3 +78,5 @@ class ProjectController extends Controller
 
     }
 }
+
+

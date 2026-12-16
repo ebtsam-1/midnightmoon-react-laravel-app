@@ -95,7 +95,7 @@ class ProjectSeeder extends Seeder
         foreach($projects as $project){
                 $project->images()->create([
                     'path' => "projects/{$project->id}.jpg",
-                    'disk' => 'external',
+                    'disk' => 'public',
                     'sort_order' => 1,
                     'is_primary' => 1,
                 ]);

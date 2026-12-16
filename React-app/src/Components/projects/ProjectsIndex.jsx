@@ -53,6 +53,7 @@ export default function ProjectsIndex() {
         AxiosClient.get(`/projects?page=${page}`)
             .then(({ data }) => {
                 const rec = data.records;
+                console.log(data.records)
                 setProjects(rec.data);
                 setTotal(rec.total);
                 setMeta({ current_page: rec.current_page, last_page: rec.last_page });

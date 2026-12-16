@@ -191,9 +191,6 @@ class ProductSeeder extends Seeder
 
             Product::create([
                 'title' => $data['title'],
-                // legacy single-image column — kept in sync with the first
-                // gallery image created by ImageSeeder
-                'image' => "products/{$data['slug']}-1.jpg",
                 'price' => $data['price'],
                 'user_id' => $user->id,
                 'category_id' => $category->id,

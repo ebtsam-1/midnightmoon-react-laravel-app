@@ -15,7 +15,7 @@ class ProductController extends Controller
 {
     public function index()
     {
-        $data = Product::with(['category', 'images'])->paginate(10);
+        $data = Product::with(['category', 'images', 'primaryImage'])->paginate(10);
         return response()->json(['records' => ProductResource::collection($data)->resource]);
 
     }

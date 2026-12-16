@@ -21,8 +21,8 @@ class Project extends Model
         return $this->hasMany(Report::class);
     }
 
-    public function images()
+    public function image()
     {
-        return $this->morphMany(Image::class, 'imageable')->orderBy('sort_order');
+        return $this->morphOne(Image::class, 'imageable');
     }
 }

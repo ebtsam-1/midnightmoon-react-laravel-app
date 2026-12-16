@@ -149,6 +149,10 @@ const Router = createBrowserRouter([
                         path: "projects/create",
                         element: <ProjectsForm />,
                     },
+                    {
+                        path: "projects/edit/:id",
+                        element: <ProjectsForm />,
+                    },
                 ],
             },
         ],

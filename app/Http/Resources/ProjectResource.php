@@ -19,7 +19,7 @@ class ProjectResource extends JsonResource
             'title' => $this->title,
             'description' => $this->description,
             'active' => $this->active,
-            'image' => $this->image,
+            'image' => $this->image?->path,
             'created_at' => $this->created_at,
         ];
     }

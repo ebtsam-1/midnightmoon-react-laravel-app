@@ -48,4 +48,14 @@ trait HasImages
             'sort_order' => $this->images()->count(),
         ]);
     }
+
+    public function setImage(UploadedFile $file, string $folder = 'images', string $disk = 'public'): Image
+    {
+        $this->image?->delete();
+
+        return $this->image()->create([
+            'path' => $file->store($folder, $disk),
+            'disk' => $disk,
+        ]);
+    }
 }

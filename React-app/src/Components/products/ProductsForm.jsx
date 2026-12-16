@@ -1,64 +1,40 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import AxiosClient from "../../AxiosClient";
 
 const imageUrl = import.meta.env.VITE_STORAGE_BASE_URL;
-const MAX_SIZE = 2 * 1024 * 1024; // 2MB per image
-const MAX_EXTRA = 10; // max additional images
+const MAX_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_IMAGES = 10;
+const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-/* field names sent to the API, change here if your backend uses other names */
-const PRIMARY_FIELD = "primary_image";
-const EXTRA_FIELD = "images[]";
-const REMOVED_FIELD = "removed_images[]";
-
-/*
-  One form for both:
-    /admin-panel/products/create      -> creates a product
-    /admin-panel/products/edit/:id    -> updates a product
-*/
 export default function ProductsForm() {
     const { id } = useParams();
     const isEdit = Boolean(id);
     const navigate = useNavigate();
 
+    /* ---------- state ---------- */
     const [form, setForm] = useState({ title: "", description: "", price: "", category_id: "" });
-    const [specs, setSpecs] = useState([{ uid: 0, key: "", value: "" }]);
-
-    // primary image
-    const [primaryFile, setPrimaryFile] = useState(null);
-    const [primaryPreview, setPrimaryPreview] = useState(null);
-
-    // additional images
-    const [existingImages, setExistingImages] = useState([]); // { ref, url } already saved on the server
-    const [removedImages, setRemovedImages] = useState([]); // refs of saved images to delete
-    const [newImages, setNewImages] = useState([]); // { uid, file, url } picked in this session
-
-    const [loading, setLoading] = useState(isEdit);
-    const [saving, setSaving] = useState(false);
-    const [errors, setErrors] = useState({});
-    const [dragging, setDragging] = useState(false);
-
-    const uidRef = useRef(1);
-    const extraInputRef = useRef(null);
-
+    const [specs, setSpecs] = useState([{ key: "", value: "" }]);
+    const [images, setImages] = useState([]); // new images: { file, url }
+    const [primary, setPrimary] = useState(""); // url of the chosen primary image
+    const [oldImages, setOldImages] = useState([]); // urls already on the server
     const [categories, setCategories] = useState([]);
+    const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
 
-    useEffect(()=>{
-        AxiosClient.get('/categories')
-        .then(({data})=>{
-            setCategories(data.records);
-        })
-    }, [])
+    const mainUrl = images.some((i) => i.url === primary) ? primary : images[0]?.url;
 
-    /* edit mode: load the product and fill the form */
+    /* ---------- load data ---------- */
+    useEffect(() => {
+        AxiosClient.get("/categories").then(({ data }) => setCategories(data.records));
+    }, []);
+
     useEffect(() => {
         if (!isEdit) return;
         AxiosClient.get(`/products/${id}`)
             .then(({ data }) => {
-                // handles { record }, { product }, { data }, { records } or the object itself
-                const p = data.record ?? data.product ?? data.data ?? data.records ?? data;
-
+                const p = data.record;
                 setForm({
                     title: p.title ?? "",
                     description: p.description ?? "",
@@ -66,361 +42,180 @@ export default function ProductsForm() {
                     category_id: p.category_id ?? "",
                 });
 
-                // specifications can be an object or a JSON string
-                let s = p.specifications ?? {};
-                if (typeof s === "string") {
-                    try {
-                        s = JSON.parse(s);
-                    } catch {
-                        s = {};
-                    }
-                }
-                const rows = Object.entries(s).map(([key, value]) => ({
-                    uid: uidRef.current++,
-                    key,
-                    value: String(value),
-                }));
-                setSpecs(rows.length ? rows : [{ uid: uidRef.current++, key: "", value: "" }]);
+                const s = typeof p.specifications === "string"
+                    ? JSON.parse(p.specifications)
+                    : p.specifications ?? {};
+                const rows = Object.entries(s).map(([key, value]) => ({ key, value }));
+                if (rows.length) setSpecs(rows);
 
-                const primary = p.primaryImage ?? p.primary_image ?? p.image;
-                if (primary) setPrimaryPreview(`${imageUrl}/${primary}`);
-
-                // extra images can be strings or objects like { id, image }
-                setExistingImages(
-                    (p.images ?? []).map((im) => {
-                        if (typeof im === "string") return { ref: im, url: `${imageUrl}/${im}` };
-                        const path = im.image ?? im.path ?? im.url ?? "";
-                        return { ref: im.id ?? path, url: `${imageUrl}/${path}` };
-                    }),
-                );
+                const paths = [p.primaryImage ?? p.primary_image ?? p.image, ...(p.images ?? [])]
+                    .map((im) => (typeof im === "string" ? im : im?.image ?? im?.path ?? im?.url))
+                    .filter(Boolean);
+                setOldImages([...new Set(paths)].map((path) => `${imageUrl}/${path}`));
             })
-            .catch(() => navigate("/admin-panel/products"))
-            .finally(() => setLoading(false));
-
+            .catch(() => navigate("/admin-panel/products"));
     }, [id]);
 
-    const handleChange = (e) =>
-        setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    /* ---------- handlers ---------- */
+    const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-    /* ---------- image helpers ---------- */
-    const validateImage = (picked) => {
-        if (!picked.type.startsWith("image/")) {
-            toast.error(`"${picked.name}" is not an image.`);
-            return false;
-        }
-        if (picked.size > MAX_SIZE) {
-            toast.error(`"${picked.name}" is larger than 2MB.`);
-            return false;
-        }
-        return true;
+    const addImages = (e) => {
+        const picked = Array.from(e.target.files);
+        const valid = picked.filter((f) => TYPES.includes(f.type) && f.size <= MAX_SIZE);
+        if (valid.length < picked.length) toast.error("Only JPG, PNG or WEBP up to 5MB.");
+        if (images.length + valid.length > MAX_IMAGES) toast.error(`Maximum ${MAX_IMAGES} images.`);
+
+        const added = valid.map((file) => ({ file, url: URL.createObjectURL(file) }));
+        setImages([...images, ...added].slice(0, MAX_IMAGES));
+        e.target.value = ""; // allows picking the same file again
     };
 
-    const pickPrimary = (picked) => {
-        if (!picked || !validateImage(picked)) return;
-        if (primaryPreview?.startsWith("blob:")) URL.revokeObjectURL(primaryPreview);
-        setPrimaryFile(picked);
-        setPrimaryPreview(URL.createObjectURL(picked));
+    const removeImage = (url) => {
+        URL.revokeObjectURL(url);
+        setImages(images.filter((i) => i.url !== url));
     };
 
-    const handleDrop = (e) => {
-        e.preventDefault();
-        setDragging(false);
-        pickPrimary(e.dataTransfer.files[0]);
-    };
+    const updateSpec = (index, field, value) =>
+        setSpecs(specs.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
 
-    const addExtra = (fileList) => {
-        const room = MAX_EXTRA - existingImages.length - newImages.length;
-        const picked = Array.from(fileList ?? []).filter(validateImage);
-        if (picked.length > room) toast.error(`You can add up to ${MAX_EXTRA} extra images.`);
-        const accepted = picked.slice(0, Math.max(room, 0)).map((file) => ({
-            uid: uidRef.current++,
-            file,
-            url: URL.createObjectURL(file),
-        }));
-        if (accepted.length) setNewImages((list) => [...list, ...accepted]);
-        if (extraInputRef.current) extraInputRef.current.value = ""; // allow picking the same file again
-    };
+    const addSpec = () => setSpecs([...specs, { key: "", value: "" }]);
 
-    const removeNew = (uid) =>
-        setNewImages((list) => {
-            const item = list.find((i) => i.uid === uid);
-            if (item) URL.revokeObjectURL(item.url);
-            return list.filter((i) => i.uid !== uid);
-        });
-
-    const removeExisting = (img) => {
-        setExistingImages((list) => list.filter((i) => i.ref !== img.ref));
-        setRemovedImages((list) => [...list, img.ref]);
-    };
-
-    /* ---------- specifications helpers ---------- */
-    const updateSpec = (uid, field, value) =>
-        setSpecs((rows) => rows.map((r) => (r.uid === uid ? { ...r, [field]: value } : r)));
-
-    const addSpec = () =>
-        setSpecs((rows) => [...rows, { uid: uidRef.current++, key: "", value: "" }]);
-
-    const removeSpec = (uid) =>
-        setSpecs((rows) => {
-            const left = rows.filter((r) => r.uid !== uid);
-            return left.length ? left : [{ uid: uidRef.current++, key: "", value: "" }];
-        });
+    const removeSpec = (index) => setSpecs(specs.filter((_, i) => i !== index));
 
     /* ---------- submit ---------- */
     const submit = (e) => {
         e.preventDefault();
-
-        // primary image is required: a new file, or an existing one while editing
-        if (!primaryFile && !primaryPreview) {
-            setErrors({ [PRIMARY_FIELD]: ["The primary image is required."] });
-            toast.error("Please add a primary image.");
-            return;
-        }
-
         setSaving(true);
         setErrors({});
 
         const formData = new FormData();
-        formData.append("title", form.title);
-        formData.append("description", form.description);
-        formData.append("price", form.price);
-        formData.append("category_id", form.category_id);
+        Object.entries(form).forEach(([key, value]) => formData.append(key, value));
 
-        // specifications[Color]=Red, Laravel reads this as an array
         specs
-            .filter((r) => r.key.trim())
-            .forEach((r) => {
-                const key = r.key.trim().replace(/[[\]]/g, "");
-                formData.append(`specifications[${key}]`, r.value);
-            });
+            .filter((row) => row.key.trim())
+            .forEach((row) => formData.append(`specifications[${row.key.trim()}]`, row.value));
 
-        if (primaryFile) formData.append(PRIMARY_FIELD, primaryFile); // only when a new one was chosen
-        newImages.forEach((i) => formData.append(EXTRA_FIELD, i.file));
-        removedImages.forEach((ref) => formData.append(REMOVED_FIELD, ref));
-        if (isEdit) formData.append("_method", "PUT"); // Laravel can't read files on a real PUT
+        images.forEach((img, i) => {
+            formData.append(`images[${i}][file]`, img.file);
+            formData.append(`images[${i}][primary]`, img.url === mainUrl ? "1" : "0");
+        });
+
+        if (isEdit) formData.append("_method", "PUT");
 
         AxiosClient.post(isEdit ? `/products/${id}` : "/products", formData)
             .then(() => navigate("/admin-panel/products"))
-            .catch((err) => {
-                if (err.response?.status === 422) {
-                    setErrors(err.response.data.errors);
-                }
+            .catch((error) => {
+                if (error.response?.status === 422) setErrors(error.response.data.errors);
+                else toast.error("Something went wrong.");
             })
             .finally(() => setSaving(false));
     };
 
-    const err = (name) => errors[name]?.[0];
-    const extraError = Object.keys(errors).find((k) => k === "images" || k.startsWith("images."));
-    const extraCount = existingImages.length + newImages.length;
+    /* ---------- errors ---------- */
+    const showError = (name) => errors[name] && <small className="ap-error">{errors[name][0]}</small>;
+    const inputClass = (name) => `ap-input${errors[name] ? " has-error" : ""}`;
+    const imageKey = Object.keys(errors).find((key) => key.startsWith("images"));
 
-    if (loading) {
-        return (
-            <div className="ap-page">
-                <div className="ap-form-card ap-form-card--loading">
-                    <div className="ap-sk" style={{ height: 260 }} />
-                    <div className="ap-sk" style={{ height: 260 }} />
-                </div>
-            </div>
-        );
-    }
-
+    /* ---------- UI ---------- */
     return (
         <div className="ap-page">
-            <Link to="/admin-panel/products" className="ap-back">
-                ← Back to products
-            </Link>
+            <Link to="/admin-panel/products" className="ap-back">← Back to products</Link>
 
             <div className="ap-head">
-                <div>
-                    <h2>{isEdit ? "Edit product" : "Create new product"}</h2>
-                    <p>
-                        {isEdit
-                            ? "Update the details below and save your changes."
-                            : "Fill in the product details and add its images."}
-                    </p>
-                </div>
+                <h2>{isEdit ? "Edit product" : "Create new product"}</h2>
             </div>
 
             <form className="ap-form-card" onSubmit={submit}>
-                {/* Section 1: images */}
+                {/* images */}
                 <div className="ap-upload-col">
-                    <span className="ap-label">
-                        Primary image <span className="pf-required">*</span>
-                    </span>
-                    <label
-                        className={`ap-drop${dragging ? " is-dragging" : ""}${primaryPreview ? " has-image" : ""}`}
-                        onDragOver={(e) => {
-                            e.preventDefault();
-                            setDragging(true);
-                        }}
-                        onDragLeave={() => setDragging(false)}
-                        onDrop={handleDrop}
-                    >
-                        {primaryPreview ? (
-                            <>
-                                <img src={primaryPreview} alt="primary product preview" />
-                                <span className="ap-drop-change">Change image</span>
-                            </>
-                        ) : (
-                            <div className="ap-drop-empty">
-                                <span className="ap-drop-icon">
-                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                        <rect x="3" y="3" width="18" height="18" rx="3" />
-                                        <circle cx="9" cy="9" r="2" />
-                                        <path d="M21 16l-5-5-9 9" />
-                                    </svg>
-                                </span>
-                                <strong>Click to upload</strong>
-                                <small>or drag and drop an image here</small>
-                                <small>JPG or PNG, up to 2MB</small>
-                            </div>
-                        )}
-                        <input type="file" accept="image/*" hidden onChange={(e) => pickPrimary(e.target.files[0])} />
-                    </label>
-                    {err(PRIMARY_FIELD) && <small className="ap-error">{err(PRIMARY_FIELD)}</small>}
+                    <span className="ap-label">Images ({images.length}/{MAX_IMAGES})</span>
+                    <small>Click an image to make it primary.</small>
 
-                    <span className="ap-label pf-extra-label">
-                        More images <small>({extraCount}/{MAX_EXTRA})</small>
-                    </span>
+                    {isEdit && images.length === 0 && (
+                        <>
+                            <small>Current images (new uploads replace them all):</small>
+                            <div className="pf-thumbs">
+                                {oldImages.map((url) => (
+                                    <div key={url} className="pf-thumb">
+                                        <img src={url} alt="" />
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
+
                     <div className="pf-thumbs">
-                        {existingImages.map((img) => (
-                            <div key={img.ref} className="pf-thumb">
-                                <img src={img.url} alt="" />
-                                <button type="button" onClick={() => removeExisting(img)} aria-label="Remove image">
-                                    ×
-                                </button>
-                            </div>
-                        ))}
-
-                        {newImages.map((img) => (
-                            <div key={img.uid} className="pf-thumb">
-                                <img src={img.url} alt="" />
-                                <button type="button" onClick={() => removeNew(img.uid)} aria-label="Remove image">
-                                    ×
-                                </button>
-                            </div>
-                        ))}
-
-                        {extraCount < MAX_EXTRA && (
-                            <button
-                                type="button"
-                                className="pf-add"
-                                onClick={() => extraInputRef.current?.click()}
-                                aria-label="Add more images"
+                        {images.map((img) => (
+                            <div
+                                key={img.url}
+                                className="pf-thumb"
+                                style={{ outline: img.url === mainUrl ? "3px solid #2563eb" : "none" }}
                             >
+                                <img src={img.url} alt="" onClick={() => setPrimary(img.url)} />
+                                <button type="button" onClick={() => removeImage(img.url)} aria-label="Remove image">×</button>
+                            </div>
+                        ))}
+
+                        {images.length < MAX_IMAGES && (
+                            <label className="pf-add">
                                 +
-                            </button>
+                                <input type="file" accept={TYPES.join(",")} multiple hidden onChange={addImages} />
+                            </label>
                         )}
                     </div>
-                    <input
-                        ref={extraInputRef}
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        hidden
-                        onChange={(e) => addExtra(e.target.files)}
-                    />
-                    {extraError && <small className="ap-error">{errors[extraError][0]}</small>}
+                    {showError(imageKey)}
                 </div>
 
-                {/* Section 2: fields */}
+                {/* fields */}
                 <div className="ap-fields-col">
                     <label className="ap-field">
                         <span className="ap-label">Title</span>
-                        <input
-                            className={`ap-input${err("title") ? " has-error" : ""}`}
-                            name="title"
-                            value={form.title}
-                            onChange={handleChange}
-                            placeholder="e.g. Wireless Headphones"
-                        />
-                        {err("title") && <small className="ap-error">{err("title")}</small>}
+                        <input className={inputClass("title")} name="title" maxLength={150} value={form.title} onChange={handleChange} />
+                        {showError("title")}
                     </label>
 
                     <div className="pf-row">
                         <label className="ap-field">
                             <span className="ap-label">Price</span>
-                            <input
-                                className={`ap-input${err("price") ? " has-error" : ""}`}
-                                name="price"
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={form.price}
-                                onChange={handleChange}
-                                placeholder="0.00"
-                            />
-                            {err("price") && <small className="ap-error">{err("price")}</small>}
+                            <input className={inputClass("price")} name="price" type="number" min="0" step="0.01" value={form.price} onChange={handleChange} />
+                            {showError("price")}
                         </label>
 
                         <label className="ap-field">
                             <span className="ap-label">Category</span>
-                            <select 
-                                name="category_id" 
-                                value={form.category_id}
-                                onChange={handleChange}
-                                className={`ap-input${err("category_id") ? " has-error" : ""}`}>
-                                 <option value="">Select a category</option>   
-                                {categories.map((cat)=>(
-                                    <option value={cat.id} key={cat.id}>{cat.name}</option>
+                            <select className={inputClass("category_id")} name="category_id" value={form.category_id} onChange={handleChange}>
+                                <option value="">Select a category</option>
+                                {categories.map((cat) => (
+                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
                                 ))}
-                            </select>  
-                            {err("category") && <small className="ap-error">{err("category")}</small>}
+                            </select>
+                            {showError("category_id")}
                         </label>
                     </div>
 
                     <label className="ap-field">
                         <span className="ap-label">Description</span>
-                        <textarea
-                            className={`ap-input${err("description") ? " has-error" : ""}`}
-                            name="description"
-                            rows={5}
-                            value={form.description}
-                            onChange={handleChange}
-                            placeholder="What is this product about?"
-                        />
-                        {err("description") && <small className="ap-error">{err("description")}</small>}
+                        <textarea className={inputClass("description")} name="description" rows={5} maxLength={250} value={form.description} onChange={handleChange} />
+                        {showError("description")}
                     </label>
 
-                    {/* Specifications */}
                     <div className="ap-field">
                         <span className="ap-label">Specifications</span>
                         <div className="pf-specs">
-                            {specs.map((row) => (
-                                <div key={row.uid} className="pf-spec-row">
-                                    <input
-                                        className="ap-input"
-                                        value={row.key}
-                                        onChange={(e) => updateSpec(row.uid, "key", e.target.value)}
-                                        placeholder="Name (e.g. Color)"
-                                    />
-                                    <input
-                                        className="ap-input"
-                                        value={row.value}
-                                        onChange={(e) => updateSpec(row.uid, "value", e.target.value)}
-                                        placeholder="Value (e.g. Black)"
-                                    />
-                                    <button
-                                        type="button"
-                                        className="pf-spec-remove"
-                                        onClick={() => removeSpec(row.uid)}
-                                        aria-label="Remove specification"
-                                    >
-                                        ×
-                                    </button>
+                            {specs.map((row, i) => (
+                                <div key={i} className="pf-spec-row">
+                                    <input className="ap-input" placeholder="Name" value={row.key} onChange={(e) => updateSpec(i, "key", e.target.value)} />
+                                    <input className="ap-input" placeholder="Value" value={row.value} onChange={(e) => updateSpec(i, "value", e.target.value)} />
+                                    <button type="button" className="pf-spec-remove" onClick={() => removeSpec(i)} aria-label="Remove specification">×</button>
                                 </div>
                             ))}
                         </div>
-                        <button type="button" className="pf-link" onClick={addSpec}>
-                            + Add specification
-                        </button>
-                        {err("specifications") && <small className="ap-error">{err("specifications")}</small>}
+                        <button type="button" className="pf-link" onClick={addSpec}>+ Add specification</button>
+                        {showError("specifications")}
                     </div>
 
                     <div className="ap-form-actions">
-                        <Link to="/admin-panel/products" className="ap-btn ap-btn--ghost">
-                            Cancel
-                        </Link>
+                        <Link to="/admin-panel/products" className="ap-btn ap-btn--ghost">Cancel</Link>
                         <button className="ap-btn" disabled={saving}>
                             {saving ? "Saving..." : isEdit ? "Save changes" : "Create product"}
                         </button>
@@ -430,5 +225,3 @@ export default function ProductsForm() {
         </div>
     );
 }
-
-

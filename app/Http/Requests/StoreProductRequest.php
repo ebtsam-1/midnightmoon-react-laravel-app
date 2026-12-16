@@ -27,9 +27,9 @@ class StoreProductRequest extends FormRequest
             'description' => ['required', 'string', 'min:5', 'max:250'],
             'price' => ['required'],
             'specifications' => ['required', 'array', 'min:1'],
-            'primary_image' => ['required', 'image', 'mimes:jpeg,png,jpg'],
-            'images'   => ['required', 'array', 'max:10'],
-            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'images'   => ['required', 'array', 'max:10', 'min:1'],
+            'images.*.file' => ['required','image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'images.*.primary' => ['required','boolean'],
             'category_id' => ['required', 'exists:categories,id'],
         ];
     }

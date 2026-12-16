@@ -98,7 +98,7 @@ export default function ProductsIndex() {
                                 <div className="pc-main">
                                     <div className="pc-thumb">
                                         {p.primaryImage ? (
-                                            <img src={p.primaryImage.disk == 'external' ? p.primaryImage.path : `${imageUrl}/${p.primaryImage.path}`} alt="" loading="lazy" />
+                                            <img src={p.primaryImage.startsWith('http') ? p.primaryImage : `${imageUrl}/${p.primaryImage}`} alt="" loading="lazy" />
                                         ) : (
                                             <span>{p.title?.charAt(0)}</span>
                                         )}
