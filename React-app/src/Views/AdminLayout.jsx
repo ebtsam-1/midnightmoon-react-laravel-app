@@ -41,7 +41,7 @@ function AdminLayout() {
                             <section className="am-cover">
                                 <div className="am-cover__text">
                                     <span className="am-chip">{current.label}</span>
-                                    <h1 className="am-cover__greeting">Hey, wie geht's dir!</h1>
+                                    <h1 className="am-cover__greeting"></h1>
                                 </div>
 
                                 <aside className="am-glass">

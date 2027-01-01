@@ -31,7 +31,7 @@ function AdminLayout() {
                                             backgroundColor: "#5f5e5e52",
                                         }}
                                     >
-                                        Hey, wie geht's!
+                                        Hello Admin, Welcome to MidnightMoon Admin Panel
                                     </p>
                                 </div>
                                 <div className="analytics">

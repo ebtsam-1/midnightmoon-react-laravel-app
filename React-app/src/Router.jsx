@@ -134,6 +134,10 @@ const Router = createBrowserRouter([
                         element: <ProductsIndex />,
                     },
                     {
+                        path: "products/edit/:id",
+                        element: <ProductsForm />,
+                    },
+                    {
                         path: "products/create",
                         element: <ProductsForm />,
                     },
