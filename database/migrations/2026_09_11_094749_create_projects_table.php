@@ -15,7 +15,6 @@ return new class extends Migration
             $table->id();
             $table->string('title');
             $table->text('description');
-            $table->string('image');
             $table->boolean('active')->default(true);
             $table->timestamps();
         });

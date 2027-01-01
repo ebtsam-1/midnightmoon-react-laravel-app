@@ -38,7 +38,7 @@ class ImageSeeder extends Seeder
                 $product->images()->create([
                     'path' => "https://picsum.photos/seed/{$slug}-{$i}/900/675",
                     'disk' => 'external',
-                    'order' => $i,
+                    'sort_order' => $i,
                     'is_primary' => $i === 1,
                 ]);
             }

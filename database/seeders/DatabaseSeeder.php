@@ -22,13 +22,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
         ]);
 
-        $admin = User::factory()->create([
-            'name' => 'admin',
-            'email' => 'admin@admin.com',
-            'avatar' => 'avatars/avatar.jpg',
-        ]);
-
-        $admin->assignRole('admin');
+        
 
         $this->call([
             CategorySeeder::class,

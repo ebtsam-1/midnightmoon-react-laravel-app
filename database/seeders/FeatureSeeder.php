@@ -16,15 +16,15 @@ class FeatureSeeder extends Seeder
         $featOne = Feature::updateOrCreate(
             ['id' => 1],
             [
-                'title' => 'Feat one',
-                'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
+                'title' => 'Smart Notifications',
+                'desc' => 'Get alerts for deadlines and report approvals.',
             ]
         );
 
         $featOne->images()->create([
             'path' => "features/3.jpg",
             'disk' => 'external',
-            'order' => 1,
+            'sort_order' => 1,
             'is_primary' => 1,
         ]);
 
@@ -32,39 +32,39 @@ class FeatureSeeder extends Seeder
             ['id' => 2],
             [
                 'title' => 'Feat two',
-                'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
+                'desc' => 'Get alerts for deadlines and report approvals.',
             ]
         );
         $featTwo->images()->create([
             'path' => "features/4.jpg",
             'disk' => 'external',
-            'order' => 1,
+            'sort_order' => 1,
             'is_primary' => 1,
         ]);
         $featThree = Feature::updateOrCreate(
             ['id' => 3],
             [
                 'title' => 'Feat 3',
-                'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
+                'desc' => 'Get alerts for deadlines and report approvals.',
             ]
         );
         $featThree->images()->create([
             'path' => "features/2.jpg",
             'disk' => 'external',
-            'order' => 1,
+            'sort_order' => 1,
             'is_primary' => 1,
         ]);
         $featFour = Feature::updateOrCreate(
             ['id' => 4],
             [
                 'title' => 'Feat Four',
-                'desc' => 'lorem ipsum lorem ipsumlorem ipsumlorem ipsumlorem ipsum',
+                'desc' => 'Get alerts for deadlines and report approvals.',
             ]
         );
         $featFour->images()->create([
             'path' => "features/5.jpg",
             'disk' => 'external',
-            'order' => 1,
+            'sort_order' => 1,
             'is_primary' => 1,
         ]);
     }
